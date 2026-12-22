@@ -16,7 +16,7 @@ export default function HeaderNav({ active, completed }: { active: Section, comp
     <header className="topbar">
       <div className="wrap nav-layout">
         <a className="wordmark inline-flex items-center gap-2" href="#pre-check">
-          <img src="./lens.svg" alt="" width="41" height="41" />LinkLens
+          <img src="./lens.svg" alt="" width="41" height="41" fetchPriority="high" decoding="sync" />LinkLens
         </a>
         <nav aria-label="Learning path" className="flex items-center">
           {sections.map(({ id, name }, i) => (

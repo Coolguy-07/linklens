@@ -168,8 +168,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   background: var(--color-sun);
 }
 .lock-in { min-width: 218px; margin-right: 2px; }
-.primary:hover { background: #ffe45e; translate: -1px -1px; box-shadow: 4px 4px var(--color-ink); }
-.primary:active, .nav-item[aria-current]:active { translate: 2px 2px; box-shadow: none; }
+.lock-in:disabled { cursor: not-allowed; opacity: .65; background: #eeede7; box-shadow: none; }
+.primary:not(:disabled):hover { background: #ffe45e; translate: -1px -1px; box-shadow: 4px 4px var(--color-ink); }
+.primary:not(:disabled):active, .nav-item[aria-current]:active { translate: 2px 2px; box-shadow: none; }
 .results dt { font-size: 16px; font-weight: 650; }
 .results dd { font-size: 48px; font-weight: 850; letter-spacing: -.05em; }
 footer.wrap { padding: 30px 0 32px; color: var(--color-muted); font-size: 14px; font-weight: 500; }

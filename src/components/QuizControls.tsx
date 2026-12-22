@@ -1,4 +1,4 @@
-import { LockKeyhole, Star } from 'lucide-react'
+import { ArrowRight, LockKeyhole, Star } from 'lucide-react'
 import type { UrlSegment } from '../core/types'
 
 type AddressProps = {
@@ -9,7 +9,16 @@ type AddressProps = {
   locked?: boolean
 }
 
-export function QuizAddress({ labelId, parts, selected, onSelect, locked }: AddressProps) {
+export function QuizAddress(props: AddressProps) {
+  return (
+    <>
+      <h2 id={props.labelId}>Click the part of this URL that tells you who actually owns the website.</h2>
+      <AddressBar {...props} />
+    </>
+  )
+}
+
+function AddressBar({ labelId, parts, selected, onSelect, locked }: AddressProps) {
   return (
     <div className="browser-frame flex items-center">
       <div className="window-dots flex gap-1.5" aria-hidden="true"><i /><i /><i /></div>
@@ -27,6 +36,14 @@ export function QuizAddress({ labelId, parts, selected, onSelect, locked }: Addr
         <Star className="shrink-0" size={21} aria-hidden="true" />
       </div>
     </div>
+  )
+}
+
+export function LockAnswer({ disabled, onLock }: { disabled: boolean, onLock: () => void }) {
+  return (
+    <button type="button" className="primary lock-in" disabled={disabled} onClick={onLock}>
+      Lock in answer <ArrowRight size={21} strokeWidth={2.5} />
+    </button>
   )
 }
 

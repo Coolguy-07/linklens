@@ -20,8 +20,9 @@ export function summarizeAttempts(attempts: readonly Attempt[]) {
   // Compare integer percentage-point totals to avoid rounding at exactly ±5%.
   const difference = confidenceSum - 100 * correctCount
   const calibrationGap = total ? difference / (100 * total) : 0
-  const calibrationVerdict = Math.abs(difference) <= 5 * total
-    ? 'Well-calibrated' : difference > 0 ? 'Overconfident' : 'Underconfident'
+  const calibrationVerdict = total === 0 ? 'No attempts'
+    : Math.abs(difference) <= 5 * total ? 'Well-calibrated'
+    : difference > 0 ? 'Overconfident' : 'Underconfident'
   const misconceptions = Array.from(counts, ([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count)
 

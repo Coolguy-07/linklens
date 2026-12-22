@@ -11,6 +11,10 @@ const miss: Attempt = {
 }
 
 describe('summarizeAttempts', () => {
+  it('withholds a calibration judgment when there are no attempts', () => {
+    expect(summarizeAttempts([]).calibrationVerdict).toBe('No attempts')
+  })
+
   it('uses finite neutral values for an empty session', () => {
     expect(summarizeAttempts([])).toMatchObject({
       total: 0, correctCount: 0, accuracy: 0, meanConfidence: 0,

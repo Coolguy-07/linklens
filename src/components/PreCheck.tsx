@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, Check, Clock3, RotateCcw } from 'lucide-react'
-import { Confidence, QuizAddress } from './QuizControls'
+import { Confidence, LockAnswer, QuizAddress } from './QuizControls'
 import detective from '../assets/detective.webp'
 import { grade, quizzes } from '../core/assessment'
 import { summarizeAttempts } from '../core/metrics'
@@ -24,7 +24,7 @@ function Hero() {
         </svg></span></h1>
         <p><strong>96.8%</strong> of people think they can read URLs, yet median accuracy on disguised links is only <strong>54%</strong> (<a href="https://zanema.com/papers/chi20_urlconfusion.pdf" target="_blank" rel="noreferrer">CHI 2020</a>). Test yourself in 30 seconds, then dissect and build the tricks yourself.</p>
       </div>
-      <img className="mascot" src={detective} alt="" fetchPriority="high" width="1536" height="1024" />
+      <img className="mascot" src={detective} alt="" fetchPriority="high" decoding="sync" width="1536" height="1024" />
     </section>
   )
 }
@@ -79,23 +79,18 @@ export default function PreCheck({ pre, onInspect }: PreCheckProps) {
   const { answers, save: saveAnswers, sessionOnly } = pre
   const [selected, select] = useState<UrlSegment | null>(null)
   const [confidence, setConfidence] = useState(60)
-  const [needsSelection, setNeedsSelection] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const current = questions[answers.length]
 
   function save(next: Attempt[]) {
     saveAnswers(next)
     select(null)
-    setNeedsSelection(false)
     setConfidence(60)
     panel.current?.focus({ preventScroll: true })
   }
 
   function lockIn() {
-    if (!selected) {
-      setNeedsSelection(true)
-      return
-    }
+    if (!selected) return
     save([...answers, grade('pre', answers.length, selected, confidence, new Date().toISOString())])
   }
 
@@ -117,13 +112,10 @@ export default function PreCheck({ pre, onInspect }: PreCheckProps) {
                 </span>
               </div>
             </div>
-            <h2 id="question">Click the part of this URL that tells you who actually owns the website.</h2>
-            <QuizAddress key={current.id} labelId="question" parts={current.parts} selected={selected}
-              onSelect={part => { select(part); setNeedsSelection(false) }} />
-            {needsSelection && <p className="mt-3 font-semibold text-red-800" role="alert">Choose a part of the URL above to lock in your answer.</p>}
+            <QuizAddress key={current.id} labelId="question" parts={current.parts} selected={selected} onSelect={select} />
             <div className="quiz-actions flex items-center justify-between">
               <Confidence id="confidence" value={confidence} onChange={setConfidence} />
-              <button type="button" className="primary lock-in" onClick={lockIn}>Lock in answer <ArrowRight size={21} strokeWidth={2.5} /></button>
+              <LockAnswer disabled={!selected} onLock={lockIn} />
             </div>
           </>
         ) : <Results answers={answers} restart={() => save([])} onInspect={onInspect} />}

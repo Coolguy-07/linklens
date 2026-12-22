@@ -79,7 +79,9 @@ export default function App() {
           <UrlXRay raw={labUrl} setRaw={setLabUrl} onComplete={() => updateProgress({ ...progress, xray: true })} />
         </div>
         <div hidden={section !== 'attacker-forge'}>
-          <AttackerForge tried={progress.tried} onTry={id => updateProgress({ ...progress, tried: [...progress.tried, id] })} />
+          <AttackerForge tried={progress.tried} onTry={id => updateProgress({
+            ...progress, tried: [...new Set([...progress.tried, id])],
+          })} />
         </div>
         <div hidden={section !== 'click-the-trap'}>
           <ClickTheTrap pre={pre.answers} post={post} resetAll={resetAll} />

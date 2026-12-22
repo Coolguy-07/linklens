@@ -97,7 +97,12 @@ export default function AttackerForge({ tried, onTry }: ForgeProps) {
           </div>
           <div className="mock-window">
             <div className={mobile ? 'demo-bar narrow' : 'demo-bar'}>
-              <LockKeyhole size={16} className="shrink-0" /><code dir="ltr">{parsed.normalizedUrl}</code>
+              <LockKeyhole size={16} className="shrink-0" />
+              <code dir="ltr" className={mobile ? undefined : 'text-sm'}>
+                {mobile ? parsed.normalizedUrl : parsed.clickableSegments.map(part => (
+                  <span key={part.id} className="inline-block max-w-full">{part.text}</span>
+                ))}
+              </code>
             </div>
           </div>
           <p className="text-sm text-muted">
@@ -121,8 +126,8 @@ export default function AttackerForge({ tried, onTry }: ForgeProps) {
       </div>
       <section className="discovery">
         <div>
-          <h2>Discoveries <span>{tried.length} / 3</span></h2>
-          <div className="discovery-meter" aria-hidden="true"><i style={{ width: (tried.length / 3 * 100) + '%' }} /></div>
+          <h2>Discoveries <span>{tried.length} / {discoveries.length}</span></h2>
+          <div className="discovery-meter" aria-hidden="true"><i style={{ width: (tried.length / discoveries.length * 100) + '%' }} /></div>
           <ul className="flex flex-wrap gap-x-4 gap-y-2">
             {discoveries.map((id, i) => (
               <li key={id} className="flex items-center gap-1">
@@ -135,7 +140,7 @@ export default function AttackerForge({ tried, onTry }: ForgeProps) {
         {completed && <a href="#click-the-trap" className="primary">
           Test Your New Eyes in Lab 3: Click-the-Trap <ArrowRight className="shrink-0" size={19} />
         </a>}
-        {!completed && <p className="flex items-center gap-2 text-sm text-muted"><Check size={18} /> Try all three techniques to finish this lab.</p>}
+        {!completed && <p className="flex items-center gap-2 text-sm text-muted"><Check size={18} /> Try each technique on the checklist to finish this lab.</p>}
       </section>
     </article>
   )

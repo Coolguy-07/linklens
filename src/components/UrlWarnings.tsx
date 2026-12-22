@@ -9,7 +9,7 @@ export default function UrlWarnings({ parsed }: { parsed: ParsedUrl }) {
     hasUserinfoAt && ['Username before @', <>The browser reads the host after the last @ in the sign-in section.</>],
     isIpAddress && ['Direct IP address', <>This link uses a network address, so there’s no domain name to compare with the site you expected.</>],
     !!brandInPath && ['Name or URL after the host', <>“{brandInPath}” appears in the path or query, where it can’t change the initial destination.</>],
-    hasHomograph && ['Lookalike letters · Punycode', <>The browser reads <code>{parsed.punycodeHost}</code>. Open “Under the Hood” to inspect the letters.</>],
+    hasHomograph && ['Lookalike letters · Punycode', 'Letters from another alphabet can look like Latin letters. Open “Under the Hood” to inspect them.'],
   ]
   return (
     <div role="status">

@@ -57,13 +57,24 @@ function Anatomy({ parsed }: { parsed: ParsedUrl }) {
       <div className="destination">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Globe size={22} /> Browser actually connects to:
-          <bdi className="owner" dir="ltr">{parsed.registrableDomain}</bdi>
+          <bdi className="owner" dir="ltr">{parsed.flags.hasHomograph ? parsed.decodedHost : parsed.registrableDomain}</bdi>
+          {parsed.flags.hasHomograph && (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <ArrowRight size={19} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">Punycode</span>
+              <bdi dir="ltr" className="min-w-0 font-mono">{parsed.punycodeHost}</bdi>
+            </span>
+          )}
         </div>
         <UrlWarnings parsed={parsed} />
         {!parsed.flags.hasHomograph && parsed.host !== parsed.punycodeHost && (
           <p className="mt-2 text-sm">Browser hostname <code>{parsed.punycodeHost}</code></p>
         )}
-        {parsed.subdomain && <p className="mt-2 text-sm">Full host <bdi dir="ltr" className="font-mono">{parsed.host}</bdi></p>}
+        {parsed.subdomain && (
+          <p className="mt-2 text-sm">{parsed.flags.hasHomograph ? 'Real Owner Domain' : 'Full host'}{' '}
+            <bdi dir="ltr" className="font-mono">{parsed.flags.hasHomograph ? parsed.registrableDomain : parsed.host}</bdi>
+          </p>
+        )}
       </div>
     </>
   )
@@ -132,7 +143,7 @@ function Inspector({ parsed }: { parsed: ParsedUrl }) {
         {parsed.homographDetails.length > 0 && (
           <ul>
             {parsed.homographDetails.map((detail, i) => (
-              <li key={i}><mark>{detail.character}</mark> {detail.codePoint} · {detail.script} · looks like Latin <code>{detail.looksLike}</code></li>
+              <li key={i}><mark className="rounded px-1.5">{detail.character}</mark> {detail.codePoint} · {detail.script} · looks like Latin <code>{detail.looksLike}</code></li>
             ))}
           </ul>
         )}
