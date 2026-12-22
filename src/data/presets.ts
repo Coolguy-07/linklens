@@ -5,7 +5,8 @@ export const preCheckItems = [
 ] as const
 
 export const presets = [
-  { label: 'Clean Login', url: preCheckItems[2].url },
+  { label: 'Legitimate Support', url: preCheckItems[2].url },
+  { label: 'Multi-part TLD', url: 'https://login.bbc.co.uk/account' },
   { label: 'Subdomain Spoof', url: 'https://accounts.google.com.amp.tinyurl.com/signin' },
   { label: '@ Userinfo Trap', url: 'https://facebook.com@evil-login.net/auth' },
   { label: 'Lookalike Homograph', url: 'https://p\u0430ypal.com/verify' },

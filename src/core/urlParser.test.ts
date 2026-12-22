@@ -75,6 +75,29 @@ describe('URL components', () => {
 })
 
 describe('indicators', () => {
+  it.each([
+    'https://support.apple.com/apple-care',
+    'https://apple.apple.com/?return=https%3A%2F%2Fwww.apple.com%2Fapple',
+    'https://pineapple.embankment.example.org/pineapple/embankment',
+    'https://google2.example.org/?q=mybank&item=.company',
+    'https://paypal.paypal.co.uk/PayPal-help',
+  ])('ignores the owner and partial brand names in %s', url => {
+    expect(parse(url).flags).toMatchObject({ brandInSubdomain: null, brandInPath: null })
+  })
+
+  it('retains unrelated brands in hyphenated and percent-encoded tokens', () => {
+    expect(parse('payPal-help.apple.com/Apple-care?item=%47oogle-login').flags)
+      .toMatchObject({ brandInSubdomain: 'paypal', brandInPath: 'google' })
+  })
+
+  it('decodes percent-encoded and ASCII hosts for code point inspection', () => {
+    for (const host of ['p%D0%B0ypal.com', 'xn--pypal-4ve.com']) {
+      const result = parse(host)
+      expect(result.host).toBe(host)
+      expect(result.decodedHost).toBe('p\u0430ypal.com')
+      expect(result.homographDetails[0].codePoint).toBe('U+0430')
+    }
+  })
   it('looks past nested familiar names', () => {
     expect(parse('https://accounts.google.com.amp.tinyurl.com/signin')).toMatchObject({
       subdomain: 'accounts.google.com.amp', registrableDomain: 'tinyurl.com', flags: { brandInSubdomain: 'google' },

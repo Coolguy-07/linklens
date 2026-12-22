@@ -4,6 +4,7 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/cyrillic-500.css'
 import './index.css'
+import './day2.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

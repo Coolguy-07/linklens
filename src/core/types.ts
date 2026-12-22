@@ -23,6 +23,7 @@ export interface ParsedUrl {
   scheme: string
   userinfo: string
   host: string
+  decodedHost: string
   subdomain: string
   registrableDomain: string
   tld: string
@@ -43,11 +44,17 @@ export interface ParsedUrl {
   }
 }
 
+export type Misconception =
+  | 'Subdomain Trust Fallacy' | '@ Userinfo Blindness' | 'Path Mimicry'
+  | 'HTTPS Padlock Myth' | 'Homograph Blindness' | 'Left-to-Right Reading Bias'
+
 export interface Attempt {
+  timestamp?: string  // Day 1 records predate timestamp collection.
   phase: 'pre' | 'post'
   urlId: string
   clickedSegment: string
   correct: boolean
   confidence: number
-  misconceptionTag: SegmentRole | null
+  misconceptionTag: Misconception | null
+  isRealBrand?: boolean
 }

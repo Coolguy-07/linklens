@@ -1,43 +1,17 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, Clock3, LockKeyhole, RotateCcw, Star } from 'lucide-react'
+import { ArrowRight, Check, Clock3, RotateCcw } from 'lucide-react'
+import { Confidence, QuizAddress } from './QuizControls'
 import detective from '../assets/detective.webp'
-import { parseUrlAnatomy } from '../core/urlParser'
+import { grade, quizzes } from '../core/assessment'
+import { summarizeAttempts } from '../core/metrics'
+import type { QuizState } from '../useAttempts'
 import type { Attempt, UrlSegment } from '../core/types'
-import { preCheckItems } from '../data/presets'
 
-const storageKey = 'linklens:pre:v1'
-const questions = preCheckItems.map(({ id, url }) => {
-  const parsed = parseUrlAnatomy(url)
-  return { id, url, parts: parsed.clickableSegments, owner: parsed.registrableDomain }
-})
+const questions = quizzes.pre
 
 interface PreCheckProps {
+  pre: QuizState
   onInspect: (url: string) => void
-}
-
-function makeAttempt(index: number, segment: UrlSegment, confidence: number): Attempt {
-  return {
-    phase: 'pre', urlId: questions[index].id, clickedSegment: segment.text,
-    correct: segment.isRealOwner, confidence, misconceptionTag: segment.isRealOwner ? null : segment.role,
-  }
-}
-
-function restore(): Attempt[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    if (!Array.isArray(saved) || saved.length > questions.length) return []
-    const answers: Attempt[] = []
-    for (const [i, record] of saved.entries()) {
-      const part = questions[i].parts.find(s => s.text === record?.clickedSegment)
-      const value = record?.confidence
-      if (!part || record.phase !== 'pre' || record.urlId !== questions[i].id ||
-        !Number.isInteger(value) || value < 33 || value > 100) return []
-      answers.push(makeAttempt(i, part, value))
-    }
-    return answers
-  } catch {
-    return []
-  }
 }
 
 function Hero() {
@@ -55,11 +29,10 @@ function Hero() {
   )
 }
 
-function Results({ answers, restart, onInspect }: PreCheckProps & { answers: Attempt[], restart: () => void }) {
-  const score = answers.filter(answer => answer.correct).length
-  const total = answers.reduce((sum, a) => sum + a.confidence, 0)
-  const average = Math.round(total / answers.length)
-  const gap = Math.round((total - 100 * score) / answers.length)
+function Results({ answers, restart, onInspect }: Pick<PreCheckProps, 'onInspect'> & { answers: Attempt[], restart: () => void }) {
+  const { correctCount: score, meanConfidence, calibrationGap } = summarizeAttempts(answers)
+  const average = Math.round(100 * meanConfidence)
+  const gap = Math.round(100 * calibrationGap)
   const firstMiss = answers.findIndex(a => !a.correct)
   return (
     <div className="results text-center">
@@ -95,33 +68,26 @@ function Results({ answers, restart, onInspect }: PreCheckProps & { answers: Att
           ))}
         </ol>
       </details>
-      <button className="mx-auto mt-6 flex items-center gap-2 text-sm font-bold hover:underline" onClick={restart}>
+      <button type="button" className="mx-auto mt-6 flex items-center gap-2 text-sm font-bold hover:underline" onClick={restart}>
         <RotateCcw size={15} /> Retake Pre-Check
       </button>
     </div>
   )
 }
 
-export default function PreCheck({ onInspect }: PreCheckProps) {
-  const [answers, setAnswers] = useState(restore)
+export default function PreCheck({ pre, onInspect }: PreCheckProps) {
+  const { answers, save: saveAnswers, sessionOnly } = pre
   const [selected, select] = useState<UrlSegment | null>(null)
   const [confidence, setConfidence] = useState(60)
   const [needsSelection, setNeedsSelection] = useState(false)
-  const [sessionOnly, setSessionOnly] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const current = questions[answers.length]
 
   function save(next: Attempt[]) {
-    setAnswers(next)
+    saveAnswers(next)
     select(null)
     setNeedsSelection(false)
     setConfidence(60)
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-      setSessionOnly(false)
-    } catch {
-      setSessionOnly(true)
-    }
     panel.current?.focus({ preventScroll: true })
   }
 
@@ -130,7 +96,7 @@ export default function PreCheck({ onInspect }: PreCheckProps) {
       setNeedsSelection(true)
       return
     }
-    save([...answers, makeAttempt(answers.length, selected, confidence)])
+    save([...answers, grade('pre', answers.length, selected, confidence, new Date().toISOString())])
   }
 
   return (
@@ -152,35 +118,12 @@ export default function PreCheck({ onInspect }: PreCheckProps) {
               </div>
             </div>
             <h2 id="question">Click the part of this URL that tells you who actually owns the website.</h2>
-            <div key={current.id} className="browser-frame flex items-center">
-              <div className="window-dots flex gap-1.5" aria-hidden="true"><i /><i /><i /></div>
-              <div className="address flex min-w-0 flex-1 items-center">
-                <LockKeyhole className="shrink-0" size={19} aria-hidden="true" />
-                <div className="tokens flex min-w-0 flex-1 flex-wrap items-center" role="group" aria-labelledby="question">
-                  {current.parts.map(part => (
-                    <button key={part.id} aria-pressed={selected === part}
-                      onClick={() => { select(part); setNeedsSelection(false) }}>
-                      {part.text}
-                    </button>
-                  ))}
-                </div>
-                <Star className="shrink-0" size={21} aria-hidden="true" />
-              </div>
-            </div>
+            <QuizAddress key={current.id} labelId="question" parts={current.parts} selected={selected}
+              onSelect={part => { select(part); setNeedsSelection(false) }} />
             {needsSelection && <p className="mt-3 font-semibold text-red-800" role="alert">Choose a part of the URL above to lock in your answer.</p>}
             <div className="quiz-actions flex items-center justify-between">
-              <div className="confidence">
-                <div className="flex items-center gap-3">
-                  <label htmlFor="confidence">How sure are you?</label>
-                  <output htmlFor="confidence">{confidence}%</output>
-                </div>
-                <input className="w-full" id="confidence" type="range" min={33} max={100} value={confidence}
-                  aria-valuetext={confidence + '%'}
-                  style={{ backgroundSize: `${(confidence - 33) / 67 * 100}% 100%` }}
-                  onChange={event => setConfidence(event.target.valueAsNumber)} />
-                <div className="flex justify-between" aria-hidden="true"><span>33%</span><span>100%</span></div>
-              </div>
-              <button className="primary lock-in" onClick={lockIn}>Lock in answer <ArrowRight size={21} strokeWidth={2.5} /></button>
+              <Confidence id="confidence" value={confidence} onChange={setConfidence} />
+              <button type="button" className="primary lock-in" onClick={lockIn}>Lock in answer <ArrowRight size={21} strokeWidth={2.5} /></button>
             </div>
           </>
         ) : <Results answers={answers} restart={() => save([])} onInspect={onInspect} />}

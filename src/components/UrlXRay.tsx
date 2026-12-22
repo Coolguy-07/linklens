@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, ChevronDown, CodeXml, Globe, Info, Link2, LockKeyhole, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, CodeXml, Globe, Info, Link2, LockKeyhole, X } from 'lucide-react'
 import { codePoint, parseUrlAnatomy } from '../core/urlParser'
+import UrlWarnings from './UrlWarnings'
 import { presets } from '../data/presets'
 import type { ParsedUrl, SegmentRole, UrlSegment } from '../core/types'
 
@@ -40,7 +41,7 @@ function Anatomy({ parsed }: { parsed: ParsedUrl }) {
     <>
       <div className="anatomy flex flex-wrap gap-2" role="group" aria-label="URL anatomy">
         {anatomyParts(parsed).map(({ role, text }) => (
-          <button key={role} data-tone={anatomy[role][2]} aria-pressed={selected === role}
+          <button type="button" key={role} data-tone={anatomy[role][2]} aria-pressed={selected === role}
             className={active === role ? 'spotlight' : ''}
             onMouseEnter={() => setPreview(role)} onMouseLeave={() => setPreview(null)}
             onFocus={() => setPreview(role)} onBlur={() => setPreview(null)}
@@ -58,12 +59,7 @@ function Anatomy({ parsed }: { parsed: ParsedUrl }) {
           <Globe size={22} /> Browser actually connects to:
           <bdi className="owner" dir="ltr">{parsed.registrableDomain}</bdi>
         </div>
-        {parsed.flags.hasHomograph && (
-          <div role="status" className="warning mt-3">
-            <strong className="inline-flex items-center gap-1.5"><TriangleAlert size={17} /> Lookalike letters · Punycode</strong>
-            <p>The browser reads <code>{parsed.punycodeHost}</code>. Open “Under the Hood” to inspect the letters.</p>
-          </div>
-        )}
+        <UrlWarnings parsed={parsed} />
         {!parsed.flags.hasHomograph && parsed.host !== parsed.punycodeHost && (
           <p className="mt-2 text-sm">Browser hostname <code>{parsed.punycodeHost}</code></p>
         )}
@@ -73,7 +69,7 @@ function Anatomy({ parsed }: { parsed: ParsedUrl }) {
   )
 }
 
-function ReadingGuide({ parsed }: { parsed: ParsedUrl }) {
+function ReadingGuide({ parsed, onComplete }: { parsed: ParsedUrl, onComplete: () => void }) {
   const [step, setStep] = useState(0)
   const { flags, path, subdomain, registrableDomain, tld, clickableSegments } = parsed
   const tail = ['path', 'query', 'fragment']
@@ -108,7 +104,7 @@ function ReadingGuide({ parsed }: { parsed: ParsedUrl }) {
       <h2>Read like a browser</h2>
       <div className="mt-4 flex gap-2" role="group" aria-label="Reading steps">
         {guides.map((item, i) => (
-          <button key={item.title} className="step" aria-pressed={step === i} onClick={() => setStep(i)}>Step {i + 1}</button>
+          <button type="button" key={item.title} className="step" aria-pressed={step === i} onClick={() => { setStep(i); if (i === 2) onComplete() }}>Step {i + 1}</button>
         ))}
       </div>
       <div aria-live="polite">
@@ -142,7 +138,7 @@ function Inspector({ parsed }: { parsed: ParsedUrl }) {
         )}
         <h3 className="font-bold">Host code points</h3>
         <div className="flex flex-wrap gap-1.5">
-          {Array.from(parsed.host, (ch, i) => (
+          {Array.from(parsed.decodedHost, (ch, i) => (
             <code key={i} className={parsed.homographDetails.some(d => d.character === ch) ? 'suspect' : ''}>
               {ch} {codePoint(ch)}
             </code>
@@ -155,7 +151,13 @@ function Inspector({ parsed }: { parsed: ParsedUrl }) {
   )
 }
 
-export default function UrlXRay({ raw, setRaw }: { raw: string, setRaw: (url: string) => void }) {
+interface XRayProps {
+  raw: string
+  setRaw: (url: string) => void
+  onComplete: () => void
+}
+
+export default function UrlXRay({ raw, setRaw, onComplete }: XRayProps) {
   const parsed = useMemo(() => parseUrlAnatomy(raw), [raw])
 
   return (
@@ -171,11 +173,11 @@ export default function UrlXRay({ raw, setRaw }: { raw: string, setRaw: (url: st
           <input id="test-url" type="text" className="min-w-0 flex-1 font-mono" dir="ltr" autoComplete="off"
             spellCheck={false} autoCapitalize="none" placeholder="Enter a web address" value={raw}
             onChange={e => setRaw(e.target.value)} aria-invalid={Boolean(parsed.error)} />
-          {raw && <button className="close-button" aria-label="Clear URL" onClick={() => setRaw('')}><X size={19} /></button>}
+          {raw && <button type="button" className="close-button" aria-label="Clear URL" onClick={() => setRaw('')}><X size={19} /></button>}
         </div>
         <div className="presets flex flex-wrap gap-2" role="group" aria-label="Example URLs">
           {presets.map(({ label, url }) => (
-            <button key={label} onClick={() => setRaw(url)} aria-pressed={raw === url}>{label}</button>
+            <button type="button" key={label} onClick={() => setRaw(url)} aria-pressed={raw === url}>{label}</button>
           ))}
         </div>
         {parsed.error ? <p role="status" className="mt-6 font-semibold">{parsed.error}</p> : (
@@ -188,18 +190,18 @@ export default function UrlXRay({ raw, setRaw }: { raw: string, setRaw: (url: st
       {!parsed.error && (
         <>
           <div className="lab-grid grid gap-6">
-            <ReadingGuide parsed={parsed} />
+            <ReadingGuide parsed={parsed} onComplete={onComplete} />
             <aside className="myth panel">
               <span className="inline-flex items-center gap-2 font-mono text-sm"><LockKeyhole size={17} /> https://</span>
               <h2 className="mt-4 mb-2">The padlock myth</h2>
-              <p>The padlock only means your connection is encrypted—attackers get free HTTPS certificates in 30 seconds. A locked connection to <code>evil-login.net</code> is still sending your password to an attacker.</p>
+              <p>The padlock means your connection is encrypted. Attackers can also get free HTTPS certificates. Always check which domain would receive your information.</p>
             </aside>
           </div>
           <Inspector parsed={parsed} />
         </>
       )}
       <div className="mt-8 text-right">
-        <a className="primary" href="#attacker-forge">Next: Build These Traps Yourself in Lab 2 <ArrowRight className="shrink-0" size={19} /></a>
+        <a className="primary" href="#attacker-forge" onClick={onComplete}>Next: Build These Traps Yourself in Lab 2 <ArrowRight className="shrink-0" size={19} /></a>
       </div>
     </article>
   )

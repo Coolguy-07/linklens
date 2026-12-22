@@ -10,7 +10,7 @@ const suffixes = new Set([
   'com.mx', 'com.tr', 'com.hk', 'co.kr', 'com.tw', 'co.il', 'com.ar', 'com.ph',
   'github.io', 'pages.dev', 'vercel.app', 'netlify.app', 'blogspot.com',
 ])
-const brands = ['google', 'paypal', 'amazon', 'apple', 'microsoft', 'facebook', 'netflix', 'docusign', 'bank']
+const brands = ['google', 'paypal', 'amazon', 'apple', 'microsoft', 'facebook', 'netflix', 'docusign', 'hdfcbank', 'bank']
 const confusables: Record<string, string> = {
   а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'i', ј: 'j', ѕ: 's', һ: 'h', ӏ: 'l',
   А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X',
@@ -24,7 +24,7 @@ export function codePoint(character: string) {
 
 function inspectHost(host: string): HomographDetail[] {
   const details: HomographDetail[] = []
-  for (const character of host.split('.').map(decodeLabel).join('.')) {
+  for (const character of host) {
     const looksLike = confusables[character]
     if (looksLike) details.push({
       character, looksLike, codePoint: codePoint(character),
@@ -36,7 +36,7 @@ function inspectHost(host: string): HomographDetail[] {
 
 function invalid(error: string): ParsedUrl {
   return {
-    error, normalizedUrl: '', schemeOmitted: false, scheme: '', userinfo: '', host: '',
+    error, normalizedUrl: '', schemeOmitted: false, scheme: '', userinfo: '', host: '', decodedHost: '',
     subdomain: '', registrableDomain: '', tld: '', port: '', path: '', query: '', fragment: '',
     punycodeHost: '', homographDetails: [], clickableSegments: [],
     flags: {
@@ -46,14 +46,24 @@ function invalid(error: string): ParsedUrl {
   }
 }
 
-function findPathBrand(tail: string) {
+function findBrand(text: string, ownerLabel: string) {
+  const tokens = new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u))
+  return brands.find(brand => brand !== ownerLabel && tokens.has(brand)) ?? null
+}
+
+function findPathBrand(tail: string, owner: string, ownerLabel: string) {
   let text = tail.toLowerCase()
   try {
     text = decodeURIComponent(text).toLowerCase()
   } catch {
     // A literal percent sign in a path must not break inspection.
   }
-  return brands.find(b => text.includes(b)) ?? text.match(/https?:\/\/|\.com/)?.[0] ?? null
+  // Remove self-references before checking for generic nested URL markers.
+  const external = text.replace(/(?:https?:\/\/)?[\p{L}\p{N}.-]+/gu, address => {
+    const name = address.replace(/^https?:\/\//, '')
+    return name === owner || name.endsWith('.' + owner) ? ' ' : address
+  })
+  return findBrand(external, ownerLabel) ?? external.match(/https?:\/\/|\.com\b/)?.[0] ?? null
 }
 
 function parseWebUrl(raw: string): ParsedUrl {
@@ -100,9 +110,10 @@ function parseWebUrl(raw: string): ParsedUrl {
   const subdomain = labels.slice(0, ownerIndex).join('.')
   const registrableDomain = isIpAddress ? punycodeHost : labels.slice(ownerIndex).join('.')
   const tld = isIpAddress || labels.length === 1 ? '' : labels.slice(-suffixSize).join('.')
-  const homographDetails = isIpAddress ? [] : inspectHost(labels.join('.'))
-  const sub = subdomain.toLowerCase()
-  const brandInSubdomain = brands.find(b => sub.includes(b) && asciiLabels[ownerIndex] !== b) ?? null
+  const decodedHost = isIpAddress ? host : labels.map(decodeLabel).join('.')
+  const homographDetails = isIpAddress ? [] : inspectHost(decodedHost)
+  const ownerLabel = asciiLabels[ownerIndex]
+  const brandInSubdomain = findBrand(subdomain, ownerLabel)
 
   const clickableSegments: UrlSegment[] = []
   function add(role: SegmentRole, text: string) {
@@ -119,13 +130,13 @@ function parseWebUrl(raw: string): ParsedUrl {
   add('fragment', hash)
 
   return {
-    error: null, normalizedUrl, schemeOmitted: !prefix, scheme, userinfo, host, subdomain,
+    error: null, normalizedUrl, schemeOmitted: !prefix, scheme, userinfo, host, decodedHost, subdomain,
     registrableDomain, tld, port: portText.slice(1), path, query: search.slice(1),
     fragment: hash.slice(1), punycodeHost, homographDetails, clickableSegments,
     flags: {
       usesHttps: scheme === 'https', hasUserinfoAt: at >= 0, isIpAddress,
       hasHomograph: homographDetails.length > 0, brandInSubdomain,
-      brandInPath: findPathBrand(path + search),
+      brandInPath: findPathBrand(path + search, registrableDomain.toLowerCase(), ownerLabel),
     },
   }
 }
